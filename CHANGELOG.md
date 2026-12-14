@@ -1,0 +1,19 @@
+# Changelog
+
+## v0.1.1 - 2026-12-14
+
+- Clean up README documentation.
+- Retract `v0.1.0` in favor of `v0.1.1`.
+
+## v0.1.0 - 2026-12-14
+
+- Standalone `github.com/hotaisle/hotaisle-go` module with the `hotaisle` client and zero-dependency `api` wire package.
+- Go 1.27.4 minimum.
+- `hotaisle.NewClient()` connects to the Hot Aisle API at `https://admin.hotaisle.app/api/`.
+- API-key, user-key SSH, and browser-approved email-link authentication, with on-demand rotating token sessions.
+- User, Team, invitation, billing, bare-metal, VM (including custom cloud-init user-data), SSH-key, session, and console operations.
+- Automatic rebill setup, pending status, link resumption, and conditional disablement.
+- Public email normalization, email-login request fingerprints, USD cents formatting/parsing, team/API-key role metadata and validators, SSH key validation, SSH challenge signing, status-error inspection, and wire validation helpers.
+- RFC 9457 API errors with HTTP status and headers, typed validation details, and specific Team and SSH-key conflict checks.
+- Explicit API major 1, additive revision 1, compatibility discovery, and advisory SDK update notices.
+- Apache-2.0 licensing and self-contained public API specification.

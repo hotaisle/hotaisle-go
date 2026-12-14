@@ -1,0 +1,21 @@
+module github.com/hotaisle/hotaisle-go
+
+go 1.27.4
+
+retract v0.1.0 // Superseded by v0.1.1.
+
+require (
+	github.com/coder/websocket v1.8.15
+	github.com/hiddeco/sshsig v0.2.0
+	github.com/yaronf/httpsign v0.6.3
+	golang.org/x/crypto v0.59.0
+	golang.org/x/mod v0.43.0
+)
+
+require (
+	github.com/dunglas/httpsfv v1.1.2 // indirect
+	github.com/lestrrat-go/dsig v1.4.0 // indirect
+	github.com/lestrrat-go/jwx/v4 v4.6.0 // indirect
+	github.com/lestrrat-go/option/v3 v3.0.0-alpha1 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+)
