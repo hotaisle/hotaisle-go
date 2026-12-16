@@ -16,7 +16,7 @@ import (
 )
 
 // SDKVersion identifies this SDK release, independently of the API wire version.
-const SDKVersion = "v0.1.1"
+const SDKVersion = "v0.1.2"
 
 // CompatibilityStatus is an assessment of public API compatibility.
 type CompatibilityStatus string

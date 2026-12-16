@@ -92,9 +92,9 @@ client, err := hotaisle.NewClient(hotaisle.WithHTTPClient(&http.Client{
 }))
 ```
 
-The HTTP client is copied; its transport, timeout, cookie jar, and redirect policy are retained. HTTPS and same-origin redirect restrictions still apply. Configure `SetTimeout` before sharing the client; custom transports must implement the standard `http.RoundTripper` concurrency contract.
+The HTTP client is copied; its transport, timeout, cookie jar, and redirect policy are retained. HTTPS and same-origin redirect restrictions still apply. Configure `SetTimeout` before sharing the client; custom transports must implement the standard `http.RoundTripper` concurrency contract. By default, the client sends `User-Agent: hotaisle-go/<SDKVersion>`; pass `hotaisle.WithUserAgent("my-app/1.0")` to identify your application on API requests and console handshakes.
 
-`session.ConnectToConsole(ctx, teamHandle, vmName)` returns an `io.ReadWriteCloser` for the VM console. It preserves bytes across WebSocket message boundaries and accepts writes larger than a single message. The context controls the handshake and connection lifetime. Close the connection when finished. Applications that supply an alternative console transport can use `WithConsoleDialer`, which receives the prepared HTTPS request with current authorization and version headers.
+`session.ConnectToConsole(ctx, teamHandle, vmName)` returns an `io.ReadWriteCloser` for the VM console. It preserves bytes across WebSocket message boundaries and accepts writes larger than a single message. The context controls the handshake and connection lifetime. Close the connection when finished. Applications that supply an alternative console transport can use `WithConsoleDialer`, which receives the prepared HTTPS request with current authorization, `User-Agent`, and version headers.
 
 ## Updating Teams and API keys
 

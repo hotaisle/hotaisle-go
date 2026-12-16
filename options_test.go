@@ -30,8 +30,9 @@ func TestHTTPClientOptionsPreserveConfigurationAndOriginRestrictions(t *testing.
 			t.Errorf("request escaped configured origin: %s", req.URL)
 		}
 		if req.Header.Get(api.HeaderAPIVersion) != "1" || req.Header.Get(api.HeaderAPIRevision) != "1" ||
-			req.Header.Get(api.HeaderSDKVersion) != SDKVersion {
-			t.Error("SDK version headers missing from injected transport")
+			req.Header.Get(api.HeaderSDKVersion) != SDKVersion ||
+			req.Header.Get("User-Agent") != "hotaisle-go/"+SDKVersion {
+			t.Errorf("SDK default headers missing from injected transport: %v", req.Header)
 		}
 		location := "/api/final/"
 		if req.URL.Path == "/api/cross/" {
@@ -116,7 +117,8 @@ func TestConsoleDialerReceivesPreparedHTTPSRequest(t *testing.T) {
 		if req.Context() != ctx || req.Method != http.MethodGet ||
 			req.URL.String() != "https://sdk.example/api/teams/team/virtual_machines/vm/console/" ||
 			req.Header.Get("Authorization") != "Bearer "+pair.AccessToken.Token() ||
-			req.Header.Get(api.HeaderAPIVersion) != "1" || req.Header.Get(api.HeaderSDKVersion) != SDKVersion {
+			req.Header.Get(api.HeaderAPIVersion) != "1" || req.Header.Get(api.HeaderSDKVersion) != SDKVersion ||
+			req.Header.Get("User-Agent") != "hotaisle-go/"+SDKVersion {
 			t.Errorf("unprepared console request: %s %s headers=%v", req.Method, req.URL, req.Header)
 		}
 		return fixture, nil
@@ -150,5 +152,49 @@ func TestStatusErrorRetainsMetadataWhenProblemBodyExceedsLimit(t *testing.T) {
 		status.Problem != nil || status.Header.Get("Retry-After") != "42" ||
 		status.Header.Get(api.HeaderAPIVersion) != "1" {
 		t.Fatalf("status response = %v", err)
+	}
+}
+
+func TestWithUserAgentAppliesToRequestsAndConsoleAndRejectsInvalidValues(t *testing.T) {
+	t.Parallel()
+	for _, invalid := range []string{"", "   ", "app/1.0\r\nX-Injected: 1", "app/\x00", "app/\x7f", "bad\xffutf8"} {
+		if _, err := NewClient(WithUserAgent(invalid)); err == nil {
+			t.Errorf("NewClient(WithUserAgent(%q)) succeeded, want error", invalid)
+		}
+	}
+
+	var seenAPI, seenConsole string
+	transport := httputil.TransportFunc(func(req *http.Request) (*http.Response, error) {
+		seenAPI = req.Header.Get("User-Agent")
+		return &http.Response{StatusCode: http.StatusNoContent, Header: make(http.Header), Body: http.NoBody}, nil
+	})
+	fixture := &consoleFixture{}
+	client, err := NewClient(
+		WithBaseURL("https://sdk.example/api/"),
+		WithHTTPClient(&http.Client{Transport: transport}),
+		WithUserAgent("  hotaisle/2.0.0  "),
+		WithConsoleDialer(func(_ context.Context, req *http.Request) (io.ReadWriteCloser, error) {
+			seenConsole = req.Header.Get("User-Agent")
+			return fixture, nil
+		}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := client.do(t.Context(), http.MethodGet, "version/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+
+	session, err := client.NewSession(testTokenPair())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := session.ConnectToConsole(t.Context(), "team", "vm"); err != nil {
+		t.Fatal(err)
+	}
+	if seenAPI != "hotaisle/2.0.0" || seenConsole != "hotaisle/2.0.0" {
+		t.Fatalf("User-Agent api=%q console=%q, want %q", seenAPI, seenConsole, "hotaisle/2.0.0")
 	}
 }

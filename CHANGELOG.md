@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.2 - 2026-12-16
+
+- Send a default `User-Agent: hotaisle-go/<SDKVersion>` header on API requests and console handshakes.
+- Add `WithUserAgent` option to customize the `User-Agent` header on API requests and console handshakes (applications previously relying on an injected transport to fill an empty `User-Agent` should pass `WithUserAgent`).
+
 ## v0.1.1 - 2026-12-14
 
 - Clean up README documentation.

@@ -11,6 +11,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/hotaisle/hotaisle-go/api"
 	"github.com/hotaisle/hotaisle-go/internal/httputil"
@@ -22,11 +24,15 @@ type Client struct {
 	client             *http.Client
 	transport          http.RoundTripper
 	baseURL            *url.URL
+	userAgent          string
 	consoleDialer      func(context.Context, *http.Request) (io.ReadWriteCloser, error)
 	emailLoginIdentity atomic.Pointer[emailLoginIdentity]
 }
 
-const forceQuery = "?force=true"
+const (
+	defaultUserAgent = "hotaisle-go/" + SDKVersion
+	forceQuery       = "?force=true"
+)
 
 var errResponseBodyTooLarge = errors.New("API response body exceeds size limit")
 
@@ -91,13 +97,26 @@ func WithHTTPClient(client *http.Client) Option {
 }
 
 // WithConsoleDialer replaces the WebSocket console handshake. The dialer receives
-// a prepared HTTPS request with current authorization and SDK version headers.
+// a prepared HTTPS request with current authorization, User-Agent, and SDK version headers.
 func WithConsoleDialer(dial func(context.Context, *http.Request) (io.ReadWriteCloser, error)) Option {
 	return func(c *Client) error {
 		if dial == nil {
 			return errors.New("console dialer is required")
 		}
 		c.consoleDialer = dial
+		return nil
+	}
+}
+
+// WithUserAgent sets the User-Agent header sent on API requests and console
+// handshakes. When unset, the client sends "hotaisle-go/" + SDKVersion.
+func WithUserAgent(userAgent string) Option {
+	return func(c *Client) error {
+		userAgent = strings.TrimSpace(userAgent)
+		if userAgent == "" || !utf8.ValidString(userAgent) || strings.ContainsFunc(userAgent, unicode.IsControl) {
+			return errors.New("valid User-Agent is required")
+		}
+		c.userAgent = userAgent
 		return nil
 	}
 }
@@ -123,7 +142,7 @@ func WithBaseURL(baseURL string) Option {
 
 // NewClient creates a client for the Hot Aisle API.
 func NewClient(opts ...Option) (*Client, error) {
-	c := &Client{client: &http.Client{}}
+	c := &Client{client: &http.Client{}, userAgent: defaultUserAgent}
 	for _, opt := range opts {
 		if opt == nil {
 			return nil, errors.New("client option is required")
@@ -174,13 +193,20 @@ func sameHTTPSOrigin(a, b *url.URL) bool {
 		strings.EqualFold(a.Hostname(), b.Hostname()) && port(a) == port(b)
 }
 
+func (c *Client) applyRequestHeaders(req *http.Request) {
+	applyVersionHeaders(req)
+	if req.Header.Get("User-Agent") == "" && c.userAgent != "" {
+		req.Header.Set("User-Agent", c.userAgent)
+	}
+}
+
 func (c *Client) apiTransport(next http.RoundTripper) http.RoundTripper {
 	return httputil.TransportFunc(func(req *http.Request) (*http.Response, error) {
 		req = req.Clone(req.Context())
 		if !sameHTTPSOrigin(c.baseURL, req.URL) {
 			return nil, errors.New("API request must use the configured HTTPS origin")
 		}
-		applyVersionHeaders(req)
+		c.applyRequestHeaders(req)
 		return next.RoundTrip(req)
 	})
 }

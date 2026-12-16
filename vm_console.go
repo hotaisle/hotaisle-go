@@ -103,7 +103,7 @@ func (s *Session) ConnectToConsole(ctx context.Context, teamHandle, vmName strin
 	if err := s.setReqHeaders(ctx, req.Header); err != nil {
 		return nil, err
 	}
-	applyVersionHeaders(req)
+	s.c.applyRequestHeaders(req)
 	if s.c.consoleDialer != nil {
 		return s.c.consoleDialer(ctx, req)
 	}
