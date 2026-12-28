@@ -43,7 +43,7 @@ func TestCheckCompatibility(t *testing.T) {
 		{
 			name:       "current contract",
 			statusCode: 200,
-			body:       `{"major":1,"revision":2,"supported_majors":[1],"recommended_sdk_version":"` + SDKVersion + `"}`,
+			body:       `{"major":1,"revision":3,"supported_majors":[1],"recommended_sdk_version":"` + SDKVersion + `"}`,
 			status:     CompatibilityCompatible,
 		},
 		{

@@ -161,6 +161,35 @@ func (vm *VirtualMachineDetails) GetState(ctx context.Context) (*VirtualMachineS
 	return vm.s.GetVirtualMachineState(ctx, vm.team, vm.Name)
 }
 
+// GetVirtualMachineSSHHostKeys retrieves the SSH host keys observed from a virtual machine.
+func (s *Session) GetVirtualMachineSSHHostKeys(
+	ctx context.Context, teamHandle, vmName string,
+) (*api.SSHHostKeys, error) {
+	res, err := httputil.GetJSONResponse[api.SSHHostKeys](
+		//nolint:bodyclose // GetJSONResponse already closes the body
+		s.do(ctx, http.MethodGet, virtualMachineURL(teamHandle, vmName)+"ssh_host_keys/", nil),
+	)
+	if err != nil {
+		return nil, err
+	}
+	return validateSSHHostKeys(res, "virtual machine")
+}
+
+// GetVirtualMachineSSHHostKeys retrieves the SSH host keys observed from a virtual machine.
+func (t *Team) GetVirtualMachineSSHHostKeys(ctx context.Context, vmName string) (*api.SSHHostKeys, error) {
+	return t.s.GetVirtualMachineSSHHostKeys(ctx, t.Handle, vmName)
+}
+
+// SSHHostKeys retrieves the SSH host keys observed from this virtual machine.
+func (vm *VirtualMachine) SSHHostKeys(ctx context.Context) (*api.SSHHostKeys, error) {
+	return vm.s.GetVirtualMachineSSHHostKeys(ctx, vm.team, vm.Name)
+}
+
+// SSHHostKeys retrieves the SSH host keys observed from this virtual machine.
+func (vm *VirtualMachineDetails) SSHHostKeys(ctx context.Context) (*api.SSHHostKeys, error) {
+	return vm.s.GetVirtualMachineSSHHostKeys(ctx, vm.team, vm.Name)
+}
+
 // StartVM starts a virtual machine that is currently stopped
 func (s *Session) StartVM(ctx context.Context, teamHandle, vmName string) error {
 	url := virtualMachineURL(teamHandle, vmName) + "start/"

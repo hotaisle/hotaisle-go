@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.0 - 2026-12-28
+
+- Add `SSHHostKey` and `SSHHostKeys` wire types plus `GetBareMetalServerSSHHostKeys`, `GetVirtualMachineSSHHostKeys`, and resource `SSHHostKeys` methods to retrieve server SSH host keys and SHA-256 fingerprints observed over the internal network (API major 1, revision 3).
+- Add `ParseSSHHostKey`, `SSHHostKeyCallback`, and `ErrSSHHostKeyMismatch` helpers for validating observed host keys as `ssh.PublicKey` values and verifying SSH connections.
+
 ## v0.2.0 - 2026-12-28
 
 - Expose the current reservation's start time as `Reservation.StartedAt` on virtual machines and bare metal servers (API major 1, revision 2). The time is zero when unavailable.

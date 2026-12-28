@@ -96,6 +96,8 @@ The HTTP client is copied; its transport, timeout, cookie jar, and redirect poli
 
 `session.ConnectToConsole(ctx, teamHandle, vmName)` returns an `io.ReadWriteCloser` for the VM console. It preserves bytes across WebSocket message boundaries and accepts writes larger than a single message. The context controls the handshake and connection lifetime. Close the connection when finished. Applications that supply an alternative console transport can use `WithConsoleDialer`, which receives the prepared HTTPS request with current authorization, `User-Agent`, and version headers.
 
+To verify a server's SSH host keys before connecting, call `server.SSHHostKeys(ctx)` or `vm.SSHHostKeys(ctx)` (or `session.GetBareMetalServerSSHHostKeys` / `session.GetVirtualMachineSSHHostKeys`). Each returned `api.SSHHostKey` provides `Type`, `PublicKey`, `Fingerprint`, and `AuthorizedKey()`. Use `hotaisle.ParseSSHHostKey(key)` to decode and verify an entry as an `ssh.PublicKey` (for example, to write `known_hosts` entries), or `hotaisle.SSHHostKeyCallback(keys)` to build an `ssh.HostKeyCallback` for `ssh.ClientConfig` that fails with `hotaisle.ErrSSHHostKeyMismatch` on unexpected keys.
+
 ## Updating Teams and API keys
 
 Pass an `api.TeamUpdate` to `session.UpdateTeam` or `team.Update`. Leave a field
@@ -140,7 +142,7 @@ go vet ./...
 
 The public OpenAPI schema is in [`spec/swagger.json`](spec/swagger.json).
 
-The `api` package also exposes `Email`/`NewEmail`, `EmailLoginFingerprint`, `FormatUSDCents`/`ParseUSDCents`, team and API-key role metadata/validators, request and token-pair `Validate` methods, `ValidateTeamHandle`, `ValidateDisplayName`, resource-total helpers, and `SSHKey.AuthorizedKey` for third-party applications that need wire utilities without an authenticated client.
+The `api` package also exposes `Email`/`NewEmail`, `EmailLoginFingerprint`, `FormatUSDCents`/`ParseUSDCents`, team and API-key role metadata/validators, request and token-pair `Validate` methods, `ValidateTeamHandle`, `ValidateDisplayName`, resource-total helpers, and `SSHKey.AuthorizedKey` / `SSHHostKey.AuthorizedKey` for third-party applications that need wire utilities without an authenticated client.
 
 ## Feedback and issues
 

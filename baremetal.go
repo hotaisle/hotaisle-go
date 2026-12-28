@@ -136,6 +136,35 @@ func (bm *BareMetalServerDetails) PowerState(ctx context.Context) (string, error
 	return bm.s.GetBareMetalServerPowerState(ctx, bm.team, bm.Name)
 }
 
+// GetBareMetalServerSSHHostKeys retrieves the SSH host keys observed from a bare metal server.
+func (s *Session) GetBareMetalServerSSHHostKeys(
+	ctx context.Context, teamHandle, server string,
+) (*api.SSHHostKeys, error) {
+	res, err := httputil.GetJSONResponse[api.SSHHostKeys](
+		//nolint:bodyclose // GetJSONResponse already closes the body
+		s.do(ctx, http.MethodGet, bareMetalServerURL(teamHandle, server)+"ssh_host_keys/", nil),
+	)
+	if err != nil {
+		return nil, err
+	}
+	return validateSSHHostKeys(res, "bare metal server")
+}
+
+// GetBareMetalServerSSHHostKeys retrieves the SSH host keys observed from a bare metal server.
+func (t *Team) GetBareMetalServerSSHHostKeys(ctx context.Context, server string) (*api.SSHHostKeys, error) {
+	return t.s.GetBareMetalServerSSHHostKeys(ctx, t.Handle, server)
+}
+
+// SSHHostKeys retrieves the SSH host keys observed from this bare metal server.
+func (bm *BareMetalServer) SSHHostKeys(ctx context.Context) (*api.SSHHostKeys, error) {
+	return bm.s.GetBareMetalServerSSHHostKeys(ctx, bm.team, bm.Name)
+}
+
+// SSHHostKeys retrieves the SSH host keys observed from this bare metal server.
+func (bm *BareMetalServerDetails) SSHHostKeys(ctx context.Context) (*api.SSHHostKeys, error) {
+	return bm.s.GetBareMetalServerSSHHostKeys(ctx, bm.team, bm.Name)
+}
+
 func (s *Session) BareMetalServerACReset(ctx context.Context, teamHandle, server string) error {
 	resp, err := s.do(ctx, http.MethodPost, bareMetalServerURL(teamHandle, server)+"power/ac_reset/", nil)
 	if err != nil {

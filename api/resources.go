@@ -32,6 +32,43 @@ type ExternalService struct {
 	DNSName string `json:"dns_name"`
 }
 
+// SSHHostKey represents an SSH host public key observed from a server.
+// swagger:model SSHHostKey
+type SSHHostKey struct {
+	// SSH key algorithm type (for example, ssh-ed25519, ecdsa-sha2-nistp256, or ssh-rsa)
+	// required: true
+	// example: ssh-ed25519
+	Type string `json:"type"`
+
+	// Base64-encoded SSH public key wire payload
+	// required: true
+	// example: AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea
+	PublicKey string `json:"public_key"`
+
+	// SHA-256 fingerprint of the SSH host key
+	// required: true
+	// example: SHA256:bbXpuKG6zhzdmnxq256TlqzFBzRl2f6OOg722cYNbU8
+	Fingerprint string `json:"fingerprint"`
+}
+
+// AuthorizedKey returns the host key in OpenSSH public key format (<type> <public_key>).
+func (k SSHHostKey) AuthorizedKey() string {
+	return k.Type + " " + k.PublicKey
+}
+
+// SSHHostKeys contains the SSH host keys observed from a server over the internal network.
+// swagger:model SSHHostKeys
+type SSHHostKeys struct {
+	// Observed SSH host keys ordered by algorithm preference
+	// required: true
+	HostKeys []SSHHostKey `json:"host_keys"`
+
+	// UTC timestamp when the server's SSH host keys were observed
+	// required: true
+	// example: 2026-06-12T14:30:00Z
+	ObservedAt time.Time `json:"observed_at"`
+}
+
 // Components represents common attributes for hardware components
 // swagger:model Components
 type Components struct {

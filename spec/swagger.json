@@ -1205,6 +1205,62 @@
       "type": "object",
       "x-go-package": "github.com/hotaisle/hotaisle-go/api"
     },
+    "SSHHostKey": {
+      "properties": {
+        "fingerprint": {
+          "description": "SHA-256 fingerprint of the SSH host key",
+          "example": "SHA256:bbXpuKG6zhzdmnxq256TlqzFBzRl2f6OOg722cYNbU8",
+          "type": "string",
+          "x-go-name": "Fingerprint"
+        },
+        "public_key": {
+          "description": "Base64-encoded SSH public key wire payload",
+          "example": "AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea",
+          "type": "string",
+          "x-go-name": "PublicKey"
+        },
+        "type": {
+          "description": "SSH key algorithm type (for example, ssh-ed25519, ecdsa-sha2-nistp256, or ssh-rsa)",
+          "example": "ssh-ed25519",
+          "type": "string",
+          "x-go-name": "Type"
+        }
+      },
+      "required": [
+        "type",
+        "public_key",
+        "fingerprint"
+      ],
+      "title": "SSHHostKey represents an SSH host public key observed from a server.",
+      "type": "object",
+      "x-go-package": "github.com/hotaisle/hotaisle-go/api"
+    },
+    "SSHHostKeys": {
+      "properties": {
+        "host_keys": {
+          "description": "Observed SSH host keys ordered by algorithm preference",
+          "items": {
+            "$ref": "#/definitions/SSHHostKey"
+          },
+          "type": "array",
+          "x-go-name": "HostKeys"
+        },
+        "observed_at": {
+          "description": "UTC timestamp when the server's SSH host keys were observed",
+          "example": "2026-06-12T14:30:00Z",
+          "format": "date-time",
+          "type": "string",
+          "x-go-name": "ObservedAt"
+        }
+      },
+      "required": [
+        "host_keys",
+        "observed_at"
+      ],
+      "title": "SSHHostKeys contains the SSH host keys observed from a server over the internal network.",
+      "type": "object",
+      "x-go-package": "github.com/hotaisle/hotaisle-go/api"
+    },
     "SSHKey": {
       "description": "SSHKey represents an SSH public key associated with a user",
       "properties": {
@@ -3870,6 +3926,83 @@
         "x-requires-permissions": "team role: operator"
       }
     },
+    "/teams/{team}/bare_metal/{server}/ssh_host_keys/": {
+      "get": {
+        "description": "Connects to the bare metal server over the internal network and returns the SSH host public keys and SHA-256 fingerprints presented by the server.\n\n\n---\n\nRequires team role: any",
+        "operationId": "getServerSSHHostKeysReq",
+        "parameters": [
+          {
+            "description": "Team handle",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Server name or deployment ID",
+            "in": "path",
+            "name": "server",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Observed SSH host keys and SHA-256 fingerprints",
+            "schema": {
+              "$ref": "#/definitions/SSHHostKeys"
+            }
+          },
+          "400": {
+            "$ref": "#/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/NotFound"
+          },
+          "409": {
+            "description": "Server is reinstalling, failed OS installation, or lacks an SSH address",
+            "schema": {
+              "$ref": "#/definitions/Problem"
+            }
+          },
+          "422": {
+            "$ref": "#/responses/UnprocessableEntity"
+          },
+          "500": {
+            "$ref": "#/responses/InternalError"
+          },
+          "502": {
+            "description": "Could not obtain SSH host keys from the server",
+            "schema": {
+              "$ref": "#/definitions/Problem"
+            }
+          },
+          "504": {
+            "description": "Timed out connecting to the server over SSH",
+            "schema": {
+              "$ref": "#/definitions/Problem"
+            }
+          },
+          "default": {
+            "description": "API error",
+            "schema": {
+              "$ref": "#/definitions/Problem"
+            }
+          }
+        },
+        "summary": "Get server SSH host keys",
+        "tags": [
+          "bare_metal"
+        ],
+        "x-requires-permissions": "team role: any"
+      }
+    },
     "/teams/{team}/bare_metal/{server}/support_access_enable/": {
       "delete": {
         "description": "Revokes Hot Aisle support staff access to this server.\n\n---\n\nRequires team role: operator",
@@ -4946,6 +5079,83 @@
           "virtual_machines"
         ],
         "x-requires-permissions": "team role: operator"
+      }
+    },
+    "/teams/{team}/virtual_machines/{vm}/ssh_host_keys/": {
+      "get": {
+        "description": "Connects to the virtual machine over the internal network and returns the SSH host public keys and SHA-256 fingerprints presented by the VM.\n\n\n---\n\nRequires team role: any",
+        "operationId": "getVMSSHHostKeysReq",
+        "parameters": [
+          {
+            "description": "Team handle",
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Virtual machine name or deployment ID",
+            "in": "path",
+            "name": "vm",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Observed SSH host keys and SHA-256 fingerprints",
+            "schema": {
+              "$ref": "#/definitions/SSHHostKeys"
+            }
+          },
+          "400": {
+            "$ref": "#/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/NotFound"
+          },
+          "409": {
+            "description": "Virtual machine is rebuilding, not ready, or lacks an SSH address",
+            "schema": {
+              "$ref": "#/definitions/Problem"
+            }
+          },
+          "422": {
+            "$ref": "#/responses/UnprocessableEntity"
+          },
+          "500": {
+            "$ref": "#/responses/InternalError"
+          },
+          "502": {
+            "description": "Could not obtain SSH host keys from the virtual machine",
+            "schema": {
+              "$ref": "#/definitions/Problem"
+            }
+          },
+          "504": {
+            "description": "Timed out connecting to the virtual machine over SSH",
+            "schema": {
+              "$ref": "#/definitions/Problem"
+            }
+          },
+          "default": {
+            "description": "API error",
+            "schema": {
+              "$ref": "#/definitions/Problem"
+            }
+          }
+        },
+        "summary": "Get virtual machine SSH host keys",
+        "tags": [
+          "virtual_machines"
+        ],
+        "x-requires-permissions": "team role: any"
       }
     },
     "/teams/{team}/virtual_machines/{vm}/start/": {

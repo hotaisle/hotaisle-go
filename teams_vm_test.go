@@ -329,3 +329,70 @@ func TestGetBareMetalServerPowerStateRejectsEmptyState(t *testing.T) {
 		})
 	}
 }
+
+func TestGetSSHHostKeysForBareMetalAndVM(t *testing.T) {
+	t.Parallel()
+
+	sample := `{"host_keys":[{"type":"ssh-ed25519","public_key":"AAAAC3NzaC1lZDI1NTE5AAAAIExample",` +
+		`"fingerprint":"SHA256:examplefingerprint"}],"observed_at":"2026-12-28T15:00:00Z"}`
+	client := hotaisle.NewHandlerTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/teams/acme/bare_metal/bm-01/ssh_host_keys/":
+		case r.Method == http.MethodGet && r.URL.Path == "/api/teams/acme/virtual_machines/vm-01/ssh_host_keys/":
+		default:
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, sample)
+	}))
+	session, err := client.NewSession(sdkTokenPair())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	bmKeys, err := session.GetBareMetalServerSSHHostKeys(t.Context(), "acme", "bm-01")
+	if err != nil || len(bmKeys.HostKeys) != 1 ||
+		bmKeys.HostKeys[0].Fingerprint != "SHA256:examplefingerprint" ||
+		bmKeys.HostKeys[0].AuthorizedKey() != "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample" {
+		t.Fatalf("GetBareMetalServerSSHHostKeys() = (%+v, %v)", bmKeys, err)
+	}
+	vmKeys, err := session.GetVirtualMachineSSHHostKeys(t.Context(), "acme", "vm-01")
+	if err != nil || len(vmKeys.HostKeys) != 1 || vmKeys.HostKeys[0].Type != "ssh-ed25519" {
+		t.Fatalf("GetVirtualMachineSSHHostKeys() = (%+v, %v)", vmKeys, err)
+	}
+}
+
+func TestGetSSHHostKeysRejectsEmptyOrIncompleteResponses(t *testing.T) {
+	t.Parallel()
+
+	invalidBodies := []string{
+		`{}`,
+		`{"host_keys":[],"observed_at":"2026-12-28T15:00:00Z"}`,
+		`{"host_keys":[{"type":"ssh-ed25519","public_key":"AAA","fingerprint":"SHA256:fp"}]}`,
+		`{"host_keys":[{"type":"ssh-ed25519","public_key":"AAA","fingerprint":"SHA256:fp"}],"observed_at":null}`,
+		`{"host_keys":[{"type":"ssh-ed25519"}],"observed_at":"2026-12-28T15:00:00Z"}`,
+		`{"host_keys":[{"type":"ssh-ed25519","public_key":"AAA","fingerprint":""}],"observed_at":"2026-12-28T15:00:00Z"}`,
+		`null`,
+	}
+	for _, body := range invalidBodies {
+		t.Run(body, func(t *testing.T) {
+			t.Parallel()
+			client := hotaisle.NewHandlerTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, body)
+			}))
+			session, err := client.NewSession(sdkTokenPair())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if res, err := session.GetBareMetalServerSSHHostKeys(t.Context(), "acme", "bm-01"); err == nil || res != nil {
+				t.Fatalf("bare metal accepted invalid response %s: %+v", body, res)
+			}
+			if res, err := session.GetVirtualMachineSSHHostKeys(t.Context(), "acme", "vm-01"); err == nil || res != nil {
+				t.Fatalf("vm accepted invalid response %s: %+v", body, res)
+			}
+		})
+	}
+}

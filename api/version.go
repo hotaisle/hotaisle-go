@@ -3,7 +3,7 @@ package api
 // API versions describe the public wire contract, not the server binary version.
 const (
 	APIMajor    = 1
-	APIRevision = 2
+	APIRevision = 3
 
 	HeaderAPIVersion  = "HotAisle-API-Version"
 	HeaderAPIRevision = "HotAisle-API-Revision"
