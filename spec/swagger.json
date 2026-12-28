@@ -463,6 +463,9 @@
           "type": "string",
           "x-go-name": "Name"
         },
+        "reservation": {
+          "$ref": "#/definitions/Reservation"
+        },
         "ssh_access": {
           "$ref": "#/definitions/ExternalService"
         },
@@ -1146,6 +1149,23 @@
     "RefreshToken": {
       "title": "RefreshToken is accepted only by dedicated session lifecycle operations.",
       "type": "string",
+      "x-go-package": "github.com/hotaisle/hotaisle-go/api"
+    },
+    "Reservation": {
+      "properties": {
+        "started_at": {
+          "description": "Time the reservation began, independent of boot or reinstall time.",
+          "example": "2026-06-12T14:30:00Z",
+          "format": "date-time",
+          "type": "string",
+          "x-go-name": "StartedAt"
+        }
+      },
+      "required": [
+        "started_at"
+      ],
+      "title": "Reservation describes the current assignment of a machine to a Team.",
+      "type": "object",
       "x-go-package": "github.com/hotaisle/hotaisle-go/api"
     },
     "SSHChallengeRequest": {
@@ -1968,6 +1988,9 @@
           "example": "vm-01",
           "type": "string",
           "x-go-name": "Name"
+        },
+        "reservation": {
+          "$ref": "#/definitions/Reservation"
         },
         "ssh_access": {
           "$ref": "#/definitions/ExternalService"
@@ -3790,7 +3813,7 @@
     },
     "/teams/{team}/bare_metal/{server}/reinstall/": {
       "post": {
-        "description": "Resets BIOS settings, wipes all disks, and reinstalls the operating system. The reinstall process goes through several stages which can be monitored via the server details endpoint.\n1. A graceful shutdown of the server will be triggered and the status will be updated to `shutting_down`. If the server takes more than 5 minutes to shut down, a force shutdown will occur.\n2. The server will perform a full ac reset and put the server in the `ac_reset` state. This will take several minutes.\n3. When the server comes back, a reset of bios settings will be triggred and the server will be in `bios_reset` state. This will take several minutes.\n4. After the bios reset is complete, the server will boot into the installer environment and will be in the `booting_installer` state.\n5. When the installation starts the server will be in the `installing_os` state.\n6. Once the base install is complete, the server will install additional packges and will be in the `finalizing_os` state.\n7. When it completes these tasks and reboots from the installer environment the server will be in the `first_boot` state.\n8. Upon first boot, some final taks will run and the server will be in the `first_boot_tasks` state.\nIf everything completes successfully the server will be in the `installed` state.\nIf any action fails, the server will be in the `failed` state.\nThe `last_imaging_update` will indicate the timestamp of the last update to the install progress.\n\n\n---\n\nRequires team role: operator",
+        "description": "Cryptographically erases the OS boot drive, resets BIOS settings, wipes data disks when configured, and deploys a fresh operating system image. Returns HTTP 409 Conflict if a reinstall is already in progress for the server. The reinstall process goes through several stages which can be monitored via the server details endpoint.\n1. A graceful shutdown of the server will be triggered and the status will be updated to `shutting_down`. If the server takes more than 5 minutes to shut down, a force shutdown will occur, followed by out-of-band OS boot drive erasure.\n2. The server will perform a full ac reset and put the server in the `ac_reset` state. This will take several minutes.\n3. When the server comes back, a reset of BIOS settings and OS mirror rebuild will be triggered and the server will be in the `bios_reset` state. This will take several minutes.\n4. After the BIOS reset is complete, the server will boot into the imaging environment and will be in the `booting_installer` state.\n5. When disk imaging and configured data-disk erasure start, the server will be in the `installing_os` state.\n6. Once the OS image is written, the server configures the bootloader and first-boot seed and will be in the `finalizing_os` state.\n7. When it completes these tasks and reboots from the imaging environment, the server will be in the `first_boot` state.\n8. Upon first boot, final tasks such as SSH key sync and cluster-network firewall setup will run and the server will be in the `first_boot_tasks` state.\nIf everything completes successfully the server will be in the `installed` state.\nIf any action fails, the server will be in the `failed` state.\nThe `last_imaging_update` will indicate the timestamp of the last update to the install progress.\n\n\n---\n\nRequires team role: operator",
         "operationId": "serverReinstallReq",
         "parameters": [
           {

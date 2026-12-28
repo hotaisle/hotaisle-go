@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -42,7 +43,7 @@ func TestCheckCompatibility(t *testing.T) {
 		{
 			name:       "current contract",
 			statusCode: 200,
-			body:       `{"major":1,"revision":1,"supported_majors":[1],"recommended_sdk_version":"v0.1.1"}`,
+			body:       `{"major":1,"revision":2,"supported_majors":[1],"recommended_sdk_version":"` + SDKVersion + `"}`,
 			status:     CompatibilityCompatible,
 		},
 		{
@@ -60,7 +61,7 @@ func TestCheckCompatibility(t *testing.T) {
 		{
 			name:       "newer recommendation",
 			statusCode: 200,
-			body:       `{"major":1,"revision":1,"supported_majors":[1],"recommended_sdk_version":"v0.2.0"}`,
+			body:       `{"major":1,"revision":1,"supported_majors":[1],"recommended_sdk_version":"v1.0.0"}`,
 			status:     CompatibilityUpdateAvailable,
 		},
 		{
@@ -72,7 +73,7 @@ func TestCheckCompatibility(t *testing.T) {
 		{
 			name:       "newer prerelease recommendation",
 			statusCode: 200,
-			body:       `{"major":1,"revision":1,"supported_majors":[1],"recommended_sdk_version":"v0.2.0-beta.1"}`,
+			body:       `{"major":1,"revision":1,"supported_majors":[1],"recommended_sdk_version":"v1.0.0-beta.1"}`,
 			status:     CompatibilityUpdateAvailable,
 		},
 		{
@@ -84,13 +85,13 @@ func TestCheckCompatibility(t *testing.T) {
 		{
 			name:       "current prerelease recommendation",
 			statusCode: 200,
-			body:       `{"major":1,"revision":1,"supported_majors":[1],"recommended_sdk_version":"v0.1.1-rc.1"}`,
+			body:       `{"major":1,"revision":1,"supported_majors":[1],"recommended_sdk_version":"` + SDKVersion + `-rc.1"}`,
 			status:     CompatibilityCompatible,
 		},
 		{
 			name:       "build metadata not update",
 			statusCode: 200,
-			body:       `{"major":1,"revision":1,"supported_majors":[1],"recommended_sdk_version":"v0.1.1+other"}`,
+			body:       `{"major":1,"revision":1,"supported_majors":[1],"recommended_sdk_version":"` + SDKVersion + `+other"}`,
 			status:     CompatibilityCompatible,
 		},
 		{
@@ -268,7 +269,8 @@ func TestCompatibilityReportPreservesRetirementNotice(t *testing.T) {
 
 func assertVersionRequestHeaders(t *testing.T, header http.Header) {
 	t.Helper()
-	if header.Get(api.HeaderAPIVersion) != "1" || header.Get(api.HeaderAPIRevision) != "1" ||
+	if header.Get(api.HeaderAPIVersion) != strconv.Itoa(api.APIMajor) ||
+		header.Get(api.HeaderAPIRevision) != strconv.Itoa(api.APIRevision) ||
 		header.Get(api.HeaderSDKVersion) != SDKVersion {
 		t.Fatalf("missing SDK request version metadata: %v", header)
 	}

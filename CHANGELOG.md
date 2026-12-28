@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.0 - 2026-12-28
+
+- Expose the current reservation's start time as `Reservation.StartedAt` on virtual machines and bare metal servers (API major 1, revision 2). The time is zero when unavailable.
+
 ## v0.1.2 - 2026-12-16
 
 - Send a default `User-Agent: hotaisle-go/<SDKVersion>` header on API requests and console handshakes.

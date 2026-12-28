@@ -29,9 +29,8 @@ func TestHTTPClientOptionsPreserveConfigurationAndOriginRestrictions(t *testing.
 		if req.URL.Scheme != "https" || req.URL.Host != "sdk.example" {
 			t.Errorf("request escaped configured origin: %s", req.URL)
 		}
-		if req.Header.Get(api.HeaderAPIVersion) != "1" || req.Header.Get(api.HeaderAPIRevision) != "1" ||
-			req.Header.Get(api.HeaderSDKVersion) != SDKVersion ||
-			req.Header.Get("User-Agent") != "hotaisle-go/"+SDKVersion {
+		assertVersionRequestHeaders(t, req.Header)
+		if req.Header.Get("User-Agent") != "hotaisle-go/"+SDKVersion {
 			t.Errorf("SDK default headers missing from injected transport: %v", req.Header)
 		}
 		location := "/api/final/"

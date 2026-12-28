@@ -1,6 +1,18 @@
 package api
 
-import "net/netip"
+import (
+	"net/netip"
+	"time"
+)
+
+// Reservation describes the current assignment of a machine to a Team.
+// swagger:model Reservation
+type Reservation struct {
+	// Time the reservation began, independent of boot or reinstall time.
+	// required: true
+	// example: 2026-06-12T14:30:00Z
+	StartedAt time.Time `json:"started_at"`
+}
 
 // ExternalService represents information about an externally accessible service
 // swagger:model ExternalService

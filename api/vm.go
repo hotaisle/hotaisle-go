@@ -19,6 +19,9 @@ type VirtualMachine struct {
 	// example: 195116dc-32ed-49e5-a738-5e2ad0cdd141
 	DeploymentID uuid.UUID `json:"deployment_id"`
 
+	// Current reservation, omitted when its start time is unknown.
+	Reservation Reservation `json:"reservation,omitzero"`
+
 	// VM Name
 	// required: true
 	// example: vm-01
